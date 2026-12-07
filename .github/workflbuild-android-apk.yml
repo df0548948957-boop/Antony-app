@@ -1,47 +1,31 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
+  push:
+    branches: [ main, master ]
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP and prepare workspace
-        shell: bash
+      - name: Extract project ZIP
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Found ZIP: $ZIP_FILE"
-            mkdir -p extracted_temp
-            unzip -q "$ZIP_FILE" -d extracted_temp
-            
-            # אם ה-ZIP יצר תיקייה ראשית אחת בתוכו, נשלוף את התוכן מתוכה
-            SUBDIRS=$(find extracted_temp -mindepth 1 -maxdepth 1 -type d)
-            FILES=$(find extracted_temp -mindepth 1 -maxdepth 1 -type f)
-            
-            shopt -s dotglob
-            if [ $(echo "$SUBDIRS" | wc -l) -eq 1 ] && [ -z "$FILES" ]; then
-              cp -rf "$SUBDIRS"/* .
-            else
-              cp -rf extracted_temp/* .
-            fi
-            rm -rf extracted_temp "$ZIP_FILE"
+          if [ -f "human-body-anatomy-lab-3d-complete.zip" ]; then
+            unzip -o human-body-anatomy-lab-3d-complete.zip
           fi
           ls -la
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Set up Java 17
+      - name: Setup Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -50,26 +34,25 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web assets
+      - name: Build Web App
         run: npm run build
 
-      - name: Sync with Capacitor and Build APK
+      - name: Initialize Capacitor Android
         run: |
-          if [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.json" ]; then
-            npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-            npx cap init "App3D" "com.daniel.app3d" --web-dir=dist
-          fi
           if [ ! -d "android" ]; then
-            npm install @capacitor/android --legacy-peer-deps
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Build Debug APK
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: App-Release-APK
+          name: מעבדת-גוף-האדם-3D-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
